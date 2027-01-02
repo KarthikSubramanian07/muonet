@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
 
       - name: Install CPU PyTorch (no CUDA download)
         run: pip install torch --index-url https://download.pytorch.org/whl/cpu

@@ -58,14 +58,19 @@ def save_comparison(
     axis: str = "z",
     cmap: str = DEFAULT_CMAP,
     title: str | None = None,
+    raw: tuple[str, ...] = (),
 ) -> str:
-    """Save a row of central slices comparing several named reconstructions."""
+    """Save a row of central slices comparing several named reconstructions.
+
+    Volumes named in ``raw`` are already on the [0, 1] density scale and are
+    drawn as they are; the rest are normalized.
+    """
     axis_index = {"x": 0, "y": 1, "z": 2}[axis]
     fig, axes = plt.subplots(1, len(volumes), figsize=(3.0 * len(volumes), 3.2))
     if len(volumes) == 1:
         axes = [axes]
     for ax, (name, volume) in zip(axes, volumes.items(), strict=True):
-        vol = normalize_volume(volume)
+        vol = volume if name in raw else normalize_volume(volume)
         mid = vol.shape[axis_index] // 2
         plane = np.take(vol, mid, axis=axis_index).T
         ax.imshow(plane, origin="lower", cmap=cmap, vmin=0.0, vmax=1.0)

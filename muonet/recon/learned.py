@@ -1,4 +1,4 @@
-"""The learned two-stage reconstructor: trajectory MLP, then 3D U-Net.
+"""The learned reconstructor: an optional trajectory MLP, then a 3D U-Net.
 
 This architecture family is prior work, not a Muonet invention (see mu-Net,
 arXiv:2312.17265, and the trajectory-estimation and CNN-voxeliser literature).
@@ -9,6 +9,7 @@ around it. We say so plainly.
     tracks from raw hits. Least squares is already optimal for clean Gaussian
     noise, so the MLP earns its keep specifically when accidental outlier hits
     break that assumption, where it behaves like a learned robust estimator.
+    It is off by default, and the committed checkpoint does not use it.
   - Stage 2 (VoxelUNet3D): a compact 3D U-Net that maps the sparse, noisy PoCA
     volume to a clean density grid. This is what turns the dosage slider from
     a blob into an object.
@@ -131,6 +132,8 @@ def refine_tracks(model: TrajectoryMLP, measurement: Measurement) -> Measurement
         bottom_hits=measurement.bottom_hits,
         top_mask=measurement.top_mask,
         bottom_mask=measurement.bottom_mask,
+        top_plane_z=measurement.top_plane_z,
+        bottom_plane_z=measurement.bottom_plane_z,
         in_point=in_point,
         in_dir=in_dir,
         out_point=out_point,
@@ -202,6 +205,11 @@ class LearnedReconstructor:
     device: torch.device | None = None
 
     def reconstruct(self, measurement: Measurement, grid: VoxelGrid) -> np.ndarray:
+        if any(side % 4 for side in grid.shape):
+            # The U-Net halves the volume twice and joins the halves back up.
+            raise ValueError(
+                f"the learned model needs grid sides divisible by 4, got {tuple(grid.shape)}"
+            )
         device = self.device or next(self.unet.parameters()).device
         if self.trajectory is not None:
             measurement = refine_tracks(self.trajectory, measurement)

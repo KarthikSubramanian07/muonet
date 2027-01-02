@@ -1,11 +1,20 @@
 """Config loading, scene building, and the scene library."""
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from muonet.config import RunConfig, load_run_config, scene_from_spec
 from muonet.geometry import VoxelGrid
-from muonet.scenes import BUILTIN_SCENES, build_scene, list_scenes, random_scene
+from muonet.scenes import (
+    BUILTIN_SCENES,
+    build_scene,
+    default_detector,
+    default_grid,
+    list_scenes,
+    random_scene,
+)
 
 
 def test_builtin_scenes_build():
@@ -56,6 +65,26 @@ def test_load_run_config(tmp_path):
     assert cfg.detector == "ideal"
     assert cfg.dosage == 512
     assert cfg.seed == 3
+
+
+def test_unknown_config_key_rejected(tmp_path):
+    path = tmp_path / "run.yaml"
+    path.write_text("dosge: 50\n")
+    with pytest.raises(ValueError, match="dosge"):
+        load_run_config(str(path))
+
+
+def test_shipped_configs_load():
+    for path in (Path(__file__).parent.parent / "configs").glob("*.yaml"):
+        load_run_config(str(path)).build_scene()
+
+
+def test_detector_clears_tall_grid():
+    tall = VoxelGrid(shape=(32, 32, 80), size_cm=(32, 32, 80))
+    det = default_detector(tall)
+    assert det.top_plane_z().min() > tall.upper[2]
+    assert det.bottom_plane_z().max() < tall.lower[2]
+    assert default_detector(default_grid()) == default_detector()
 
 
 def test_oversized_grid_rejected():

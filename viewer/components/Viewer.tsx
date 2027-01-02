@@ -19,6 +19,7 @@ import type { RenderMode } from "./VolumeCanvas";
 const VolumeCanvas = dynamic(() => import("./VolumeCanvas"), { ssr: false });
 
 const BASE = "/volumes";
+const OPACITY = 0.9;
 const METHOD_LABELS: Record<string, string> = {
   ground_truth: "Ground truth",
   poca: "PoCA (classical)",
@@ -50,10 +51,9 @@ export default function Viewer() {
   const [colormap, setColormap] = useState<ColormapName>("inferno");
   const [mode, setMode] = useState<RenderMode>("dvr");
   const [threshold, setThreshold] = useState(0.12);
-  const [opacity, setOpacity] = useState(0.9);
   const [autoRotate, setAutoRotate] = useState(true);
   const [sideBySide, setSideBySide] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const [theme, setTheme] = useState<"light" | "dark" | null>(null);
 
   useEffect(() => {
     const stored = (localStorage.getItem("muonet-theme") as "light" | "dark") || null;
@@ -63,6 +63,7 @@ export default function Viewer() {
   }, []);
 
   useEffect(() => {
+    if (!theme) return; // not read from storage yet
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("muonet-theme", theme);
   }, [theme]);
@@ -76,7 +77,8 @@ export default function Viewer() {
   const scene = manifest?.scenes[sceneIdx] ?? null;
   const dosage = manifest?.dosages[dosageIdx] ?? 0;
   const methods = manifest?.methods ?? ["poca"];
-  const effectiveMethod = methods.includes(method) ? method : methods[0];
+  const effectiveMethod =
+    method === "ground_truth" || methods.includes(method) ? method : methods[0];
 
   // Preload every dosage for the current scene/method so the slider is instant.
   useEffect(() => {
@@ -100,7 +102,7 @@ export default function Viewer() {
   const pocaTex = useTexture(pocaCurrent?.stem ?? null);
   const learnedTex = useTexture(learnedCurrent?.stem ?? null);
 
-  const canvasProps = { colormap, threshold, opacity, mode, autoRotate };
+  const canvasProps = { colormap, threshold, opacity: OPACITY, mode, autoRotate };
 
   const hasLearned = methods.includes("learned");
 
@@ -124,7 +126,7 @@ export default function Viewer() {
             aria-label="Toggle theme"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
           >
-            {theme === "dark" ? "☀" : "☾"}
+            {theme === "light" ? "☾" : "☀"}
           </button>
         </nav>
       </div>
@@ -284,8 +286,8 @@ export default function Viewer() {
         analytic simulator, not renders of the ground truth. The reconstructed quantity is scattering
         density (inverse radiation length), which is what muon scattering physically measures. Every
         volume was precomputed offline and is served as a static file, so this page costs nothing to
-        run. The learned model is a trajectory MLP plus a compact 3D U-Net, an architecture from
-        prior work; the contribution here is the reproducible, detector-realistic package around it.
+        run. The learned model is a compact 3D U-Net that cleans up the PoCA volume, an
+        architecture from prior work; the contribution here is the reproducible, detector-realistic package around it.
       </div>
 
       <footer>

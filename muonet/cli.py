@@ -16,7 +16,6 @@ import numpy as np
 
 from . import __version__
 from .bench import (
-    DEFAULT_DOSAGES,
     DEFAULT_SCENES,
     REALISM_PRESETS,
     reconstruct_all,
@@ -93,21 +92,22 @@ def cmd_info(args) -> int:
 
 
 def cmd_recon(args) -> int:
-    cfg = _run_config_from_args(args)
-    grid = cfg.grid()
     try:
+        cfg = _run_config_from_args(args)
+        grid = cfg.grid()
         scene = cfg.build_scene()
-    except KeyError as exc:
+    except (OSError, ValueError, KeyError) as exc:
         return _cli_error(str(exc))
-    detector = default_detector()
+    detector = default_detector(grid)
     try:
         config = get_detector_config(cfg.detector)
     except KeyError as exc:
         return _cli_error(str(exc))
     rng = np.random.default_rng(cfg.seed)
 
+    scene_label = cfg.scene if isinstance(cfg.scene, str) else "custom"
     print(
-        f"scene={cfg.scene if isinstance(cfg.scene, str) else 'custom'} "
+        f"scene={scene_label} "
         f"detector={cfg.detector} dosage={cfg.dosage} seed={cfg.seed}"
     )
     meas = collect_measurement(scene, detector, config, cfg.dosage, rng)
@@ -127,7 +127,10 @@ def cmd_recon(args) -> int:
             if learned is None:
                 print("error: --method learned requires --checkpoint", file=sys.stderr)
                 return 2
-            vol = learned.reconstruct(meas, grid)
+            try:
+                vol = learned.reconstruct(meas, grid)
+            except ValueError as exc:
+                return _cli_error(str(exc))
         else:
             print(f"error: unknown method {method!r}", file=sys.stderr)
             return 2
@@ -138,7 +141,9 @@ def cmd_recon(args) -> int:
         from .viz import save_comparison
 
         panels = {"ground truth": gt, **volumes}
-        save_comparison(panels, args.png, title=f"{cfg.scene} @ {cfg.dosage} muons")
+        save_comparison(
+            panels, args.png, title=f"{scene_label} @ {cfg.dosage} muons", raw=("ground truth",)
+        )
         print(f"wrote {args.png}")
     if args.export:
         from .viz import export_volume
@@ -175,7 +180,7 @@ def cmd_bench(args) -> int:
     do_mlem = args.with_mlem
 
     scenes = ["tungsten_cube"] if args.quick else DEFAULT_SCENES
-    dosages = [256, 1024, 8192] if args.quick else DEFAULT_DOSAGES
+    dosages = [256, 1024, 8192] if args.quick else DOSAGE_LEVELS
 
     print(f"dosage curve: scenes={scenes} dosages={dosages}")
     curve = run_dosage_curve(
@@ -236,7 +241,7 @@ def cmd_export(args) -> int:
     learned = _load_learned(args.checkpoint, args.device)
     grid = default_grid()
     detector = default_detector()
-    scenes = args.scenes or ["tungsten_cube", "lead_sphere"]
+    scenes = args.scenes or ["tungsten_cube", "lead_sphere", "iron_vs_tungsten"]
     dosages = args.dosages or DOSAGE_LEVELS
     try:
         config = get_detector_config(args.detector)
@@ -262,7 +267,9 @@ def cmd_export(args) -> int:
             "ground_truth": f"{scene_name}_gt",
             "volumes": {},
         }
-        export_volume(scene.normalized_density(), str(out / f"{scene_name}_gt"))
+        export_volume(
+            scene.normalized_density(), str(out / f"{scene_name}_gt"), normalize=False
+        )
         for dosage in dosages:
             rng = np.random.default_rng(args.seed)
             meas = collect_measurement(scene, detector, config, dosage, rng)
@@ -309,7 +316,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--checkpoint", help="learned model checkpoint (.pt)")
     r.add_argument("--png", help="write a comparison cross-section PNG here")
     r.add_argument("--export", help="write web voxel volumes with this path stem")
-    r.set_defaults(func=cmd_recon, seed=0)
+    r.set_defaults(func=cmd_recon)
 
     t = sub.add_parser("train", help="train the learned two-stage model")
     t.add_argument("--out", default="checkpoints/muonet.pt", help="checkpoint output path")

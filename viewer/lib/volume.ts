@@ -40,20 +40,29 @@ export interface Manifest {
   detector: string;
 }
 
-const cache = new Map<string, LoadedVolume>();
+const cache = new Map<string, Promise<LoadedVolume>>();
 
 export async function loadManifest(baseUrl: string): Promise<Manifest> {
-  const res = await fetch(`${baseUrl}/manifest.json`, { cache: "force-cache" });
+  const res = await fetch(`${baseUrl}/manifest.json`);
   if (!res.ok) throw new Error(`manifest fetch failed: ${res.status}`);
   return res.json();
 }
 
-export async function loadVolume(baseUrl: string, stem: string): Promise<LoadedVolume> {
+export function loadVolume(baseUrl: string, stem: string): Promise<LoadedVolume> {
   const key = `${baseUrl}/${stem}`;
-  const hit = cache.get(key);
-  if (hit) return hit;
+  let volume = cache.get(key);
+  if (!volume) {
+    volume = fetchVolume(baseUrl, stem);
+    cache.set(key, volume);
+    // Forget failures so the next request tries again.
+    volume.catch(() => cache.delete(key));
+  }
+  return volume;
+}
 
-  const header: VolumeHeader = await fetch(`${key}.json`, { cache: "force-cache" }).then((r) => {
+async function fetchVolume(baseUrl: string, stem: string): Promise<LoadedVolume> {
+  const key = `${baseUrl}/${stem}`;
+  const header: VolumeHeader = await fetch(`${key}.json`).then((r) => {
     if (!r.ok) throw new Error(`header fetch failed: ${r.status}`);
     return r.json();
   });
@@ -61,7 +70,7 @@ export async function loadVolume(baseUrl: string, stem: string): Promise<LoadedV
   if (!bin || bin !== header.bin || bin.includes("..")) {
     throw new Error(`invalid volume bin path: ${header.bin}`);
   }
-  const buffer = await fetch(`${baseUrl}/${bin}`, { cache: "force-cache" }).then((r) => {
+  const buffer = await fetch(`${baseUrl}/${bin}`).then((r) => {
     if (!r.ok) throw new Error(`volume fetch failed: ${r.status}`);
     return r.arrayBuffer();
   });
@@ -76,9 +85,7 @@ export async function loadVolume(baseUrl: string, stem: string): Promise<LoadedV
   texture.unpackAlignment = 1;
   texture.needsUpdate = true;
 
-  const loaded = { texture, header };
-  cache.set(key, loaded);
-  return loaded;
+  return { texture, header };
 }
 
 export function preloadVolumes(baseUrl: string, stems: string[]): void {

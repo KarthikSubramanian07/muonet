@@ -9,7 +9,7 @@ touching Python.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -31,7 +31,6 @@ class RunConfig:
     seed: int = 0
     grid_shape: tuple[int, int, int] = (32, 32, 32)
     grid_size_cm: tuple[float, float, float] = (32.0, 32.0, 32.0)
-    extras: dict[str, Any] = field(default_factory=dict)
 
     def grid(self) -> VoxelGrid:
         return build_grid(self.grid_shape, self.grid_size_cm)
@@ -83,14 +82,19 @@ def _primitive_from_dict(data: dict[str, Any]) -> Primitive:
 
 def load_run_config(path: str) -> RunConfig:
     """Load a run config from a YAML file."""
-    data = yaml.safe_load(Path(path).read_text()) or {}
+    try:
+        data = yaml.safe_load(Path(path).read_text()) or {}
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{path} is not valid YAML: {exc}") from exc
     if not isinstance(data, dict):
         raise ValueError(f"{path} must contain a YAML mapping at the top level")
-    known = {f for f in RunConfig.__dataclass_fields__ if f != "extras"}
-    fields = {k: v for k, v in data.items() if k in known}
-    extras = {k: v for k, v in data.items() if k not in known}
-    if "grid_shape" in fields:
-        fields["grid_shape"] = tuple(fields["grid_shape"])
-    if "grid_size_cm" in fields:
-        fields["grid_size_cm"] = tuple(fields["grid_size_cm"])
-    return RunConfig(**fields, extras=extras)
+    known = list(RunConfig.__dataclass_fields__)
+    unknown = [str(k) for k in data if k not in known]
+    if unknown:
+        raise ValueError(
+            f"{path} has unknown settings: {', '.join(unknown)}; known: {', '.join(known)}"
+        )
+    for key in ("grid_shape", "grid_size_cm"):
+        if key in data:
+            data[key] = tuple(data[key])
+    return RunConfig(**data)

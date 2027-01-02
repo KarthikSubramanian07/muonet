@@ -25,14 +25,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
 
-from muonet.data import collect_measurement
+from muonet.data import DOSAGE_LEVELS, collect_measurement
 from muonet.detector import get_detector_config
 from muonet.metrics import normalize_volume
 from muonet.recon import poca_reconstruct
 from muonet.scenes import build_scene, default_detector, default_grid
 
 ROOT = Path(__file__).resolve().parent.parent
-DOSAGES = [128, 256, 512, 1024, 4096, 8192]
 CKPT = ROOT / "checkpoints" / "muonet.pt"
 
 
@@ -72,7 +71,7 @@ def main() -> None:
     config = get_detector_config("realistic_sipm")
 
     frames = []
-    for dosage in DOSAGES:
+    for dosage in DOSAGE_LEVELS:
         rng = np.random.default_rng(0)
         meas = collect_measurement(scene, detector, config, dosage, rng)
         vol = reconstruct(meas, grid)

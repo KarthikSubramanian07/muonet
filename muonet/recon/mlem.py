@@ -1,12 +1,12 @@
-"""Maximum Likelihood Expectation Maximization: the strong classical competitor.
+"""Maximum Likelihood Expectation Maximization: a reference implementation.
 
 PoCA throws away most of the information in each muon by assigning all of its
 scattering to one point. MLEM keeps it: it models each muon's scattering angle
 and lateral displacement as jointly Gaussian, with a 2x2 covariance that sums
 per-voxel contributions along the muon path, and iterates an EM update on the
-per-voxel scattering density. It is slower than PoCA and noticeably better,
-which is the point: the learned model should have to beat a real competitor,
-not a strawman.
+per-voxel scattering density. This version is not tuned and does not beat PoCA
+at the muon counts used here. Accidental hits are not modelled, so on the noisy
+detector presets a few of them can still dominate the image.
 
 Reference: Schultz et al., "Statistical Reconstruction for Cosmic Ray Muon
 Tomography," IEEE Trans. Image Processing 16(8):1985 (2007). The per-voxel
@@ -25,8 +25,9 @@ from ..sim.transport import ray_aabb
 DEFAULT_MOMENTUM_REF = 3.0
 DEFAULT_ITERATIONS = 50
 DEFAULT_STEPS = 96
-# Diagonal measurement-error floor that keeps the per-muon covariance invertible
-# (angular variance in rad^2, displacement variance in cm^2).
+# Floor added to the detector's own measurement error, so the per-muon covariance
+# stays invertible for a perfect detector (angular variance in rad^2,
+# displacement variance in cm^2).
 ANGLE_ERROR_VAR = (5.0e-4) ** 2
 DISPLACEMENT_ERROR_VAR = (0.05) ** 2
 
@@ -86,7 +87,8 @@ def _muon_data(measurement: Measurement, grid: VoxelGrid) -> np.ndarray:
     """Scattering angle and lateral displacement per muon, per projection.
 
     Returns ``(n, 2, 2)``: for each muon, the ``[delta_theta, delta_pos]`` pair
-    in the x and y projections.
+    in the x and y projections. Both are measured going down, along the muon, so
+    that an angle and the displacement it causes below have the same sign.
     """
     z_exit = grid.lower[2]
     ip, idir = measurement.in_point, measurement.in_dir
@@ -101,9 +103,36 @@ def _muon_data(measurement: Measurement, grid: VoxelGrid) -> np.ndarray:
 
     data = np.zeros((len(measurement), 2, 2))
     for j, axis in enumerate((0, 1)):
-        data[:, j, 0] = slope(odir, axis) - slope(idir, axis)
+        data[:, j, 0] = slope(idir, axis) - slope(odir, axis)
         data[:, j, 1] = cross(op, odir, axis) - cross(ip, idir, axis)
     return data
+
+
+def _measurement_error(
+    measurement: Measurement, z_exit: float
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Per-muon covariance of ``_muon_data`` caused by the detector itself.
+
+    Standard errors of the two straight-line track fits, carried to ``z_exit``.
+    Returns the angle variance, angle/displacement covariance, and displacement
+    variance, each ``(n,)``.
+    """
+    hit_var = measurement.config.spatial_resolution_cm**2
+    var_angle = np.full(len(measurement), ANGLE_ERROR_VAR)
+    covariance = np.zeros(len(measurement))
+    var_pos = np.full(len(measurement), DISPLACEMENT_ERROR_VAR)
+    for mask, plane_z in (
+        (measurement.top_mask, measurement.top_plane_z),
+        (measurement.bottom_mask, measurement.bottom_plane_z),
+    ):
+        n_hits = mask.sum(axis=1)
+        z_mean = (mask * plane_z).sum(axis=1) / n_hits
+        var_slope = hit_var / (mask * (plane_z - z_mean[:, None]) ** 2).sum(axis=1)
+        reach = z_exit - z_mean
+        var_angle += var_slope
+        covariance -= var_slope * reach
+        var_pos += hit_var / n_hits + var_slope * reach**2
+    return var_angle, covariance, var_pos
 
 
 def mlem_reconstruct(
@@ -112,18 +141,15 @@ def mlem_reconstruct(
     n_iterations: int = DEFAULT_ITERATIONS,
     n_steps: int = DEFAULT_STEPS,
     momentum_ref: float = DEFAULT_MOMENTUM_REF,
-    max_muons: int = 4096,
 ) -> np.ndarray:
     """Reconstruct a scattering-density volume by iterative MLEM."""
     m = measurement.select_valid()
-    if len(m) > max_muons:
-        m = m.head(max_muons)
-
     e_muon, e_voxel, e_L, e_T = _path_entries(m, grid, n_steps)
     if e_muon.size == 0:
         return np.zeros(grid.shape)
 
     data = _muon_data(m, grid)  # (n, 2, 2)
+    err_tt, err_tx, err_xx = _measurement_error(m, grid.lower[2])
     p_ratio2 = (momentum_ref / m.momentum_gev) ** 2
 
     # Geometry-only weight-matrix components per entry.
@@ -143,9 +169,9 @@ def mlem_reconstruct(
         s_tt = np.bincount(e_muon, weights=lam_e * a_tt, minlength=n_muons)
         s_tx = np.bincount(e_muon, weights=lam_e * a_tx, minlength=n_muons)
         s_xx = np.bincount(e_muon, weights=lam_e * a_xx, minlength=n_muons)
-        s_tt = s_tt * p_ratio2 + ANGLE_ERROR_VAR
-        s_tx = s_tx * p_ratio2
-        s_xx = s_xx * p_ratio2 + DISPLACEMENT_ERROR_VAR
+        s_tt = s_tt * p_ratio2 + err_tt
+        s_tx = s_tx * p_ratio2 + err_tx
+        s_xx = s_xx * p_ratio2 + err_xx
 
         det = s_tt * s_xx - s_tx**2
         det = np.where(det > 1e-12, det, 1e-12)

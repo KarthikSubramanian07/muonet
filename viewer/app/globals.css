@@ -343,6 +343,11 @@ select {
   grid-template-columns: 1fr 1fr;
   gap: 14px;
 }
+/* The square cards are as wide as they are tall, so a minimum height would push
+   the pair over the controls. */
+.dual .canvas-card {
+  min-height: 0;
+}
 @media (max-width: 640px) {
   .dual {
     grid-template-columns: 1fr;

@@ -22,8 +22,12 @@ def default_grid() -> VoxelGrid:
     return VoxelGrid(shape=GRID_SHAPE, size_cm=GRID_SIZE_CM)
 
 
-def default_detector() -> DetectorGeometry:
-    return DetectorGeometry(object_half_z_cm=16.0, n_planes=4, plane_pitch_cm=4.0)
+def default_detector(grid: VoxelGrid | None = None) -> DetectorGeometry:
+    """The standard stations, moved apart if ``grid`` is too tall to fit between them."""
+    half_z = 16.0
+    if grid is not None:
+        half_z = max(half_z, 0.5 * grid.size_cm[2])
+    return DetectorGeometry(object_half_z_cm=half_z, n_planes=4, plane_pitch_cm=4.0)
 
 
 # Fixed benchmark and viewer targets, each a list of primitives painted on air.

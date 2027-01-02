@@ -32,6 +32,7 @@ export default function VolumeCanvas(props: Props) {
     material: THREE.ShaderMaterial;
     cmapTexture: THREE.DataTexture;
     raf: number;
+    dirty: boolean;
   } | null>(null);
 
   // One-time setup.
@@ -89,12 +90,21 @@ export default function VolumeCanvas(props: Props) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material);
     scene.add(mesh);
 
+    // Raymarching is expensive, so only draw when something changed. While the
+    // camera moves (drag, damping, auto-rotate) the controls report it each frame.
+    const invalidate = () => {
+      if (stateRef.current) stateRef.current.dirty = true;
+    };
+    controls.addEventListener("change", invalidate);
+    renderer.domElement.addEventListener("webglcontextrestored", invalidate);
+
     const resize = () => {
       const w = mount.clientWidth;
       const h = mount.clientHeight;
       renderer.setSize(w, h, false);
       camera.aspect = w / Math.max(h, 1);
       camera.updateProjectionMatrix();
+      invalidate();
     };
     resize();
     const observer = new ResizeObserver(resize);
@@ -104,12 +114,25 @@ export default function VolumeCanvas(props: Props) {
       controls.autoRotate = autoRotateRef.current;
       controls.autoRotateSpeed = 1.4;
       controls.update();
-      renderer.render(scene, camera);
       const s = stateRef.current;
-      if (s) s.raf = requestAnimationFrame(animate);
+      if (!s) return;
+      if (s.dirty) {
+        s.dirty = false;
+        renderer.render(scene, camera);
+      }
+      s.raf = requestAnimationFrame(animate);
     };
 
-    stateRef.current = { renderer, scene, camera, controls, material, cmapTexture, raf: 0 };
+    stateRef.current = {
+      renderer,
+      scene,
+      camera,
+      controls,
+      material,
+      cmapTexture,
+      raf: 0,
+      dirty: true,
+    };
     stateRef.current.raf = requestAnimationFrame(animate);
 
     return () => {
@@ -135,6 +158,7 @@ export default function VolumeCanvas(props: Props) {
     s.material.uniforms.u_threshold.value = props.threshold;
     s.material.uniforms.u_opacity.value = props.opacity;
     s.material.uniforms.u_mode.value = RENDER_MODES[props.mode];
+    s.dirty = true;
   }, [props.texture, props.threshold, props.opacity, props.mode]);
 
   useEffect(() => {
@@ -143,6 +167,7 @@ export default function VolumeCanvas(props: Props) {
     const data = buildColormapLUT(props.colormap);
     (s.cmapTexture.image.data as Uint8Array).set(data);
     s.cmapTexture.needsUpdate = true;
+    s.dirty = true;
   }, [props.colormap]);
 
   return <div ref={mountRef} style={{ width: "100%", height: "100%" }} />;
