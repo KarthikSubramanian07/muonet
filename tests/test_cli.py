@@ -33,7 +33,16 @@ def test_recon_with_config(tmp_path, capsys):
     cfg = tmp_path / "run.yaml"
     cfg.write_text("scene: lead_sphere\ndetector: ideal\ndosage: 128\nseed: 1\n")
     assert main(["recon", "--config", str(cfg), "--method", "poca"]) == 0
-    assert "lead_sphere" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "lead_sphere" in out
+    assert "seed=1" in out
+
+
+def test_recon_seed_flag_overrides_config(tmp_path, capsys):
+    cfg = tmp_path / "run.yaml"
+    cfg.write_text("dosage: 128\nseed: 1\n")
+    assert main(["recon", "--config", str(cfg), "--seed", "2"]) == 0
+    assert "seed=2" in capsys.readouterr().out
 
 
 def test_export_poca_only(tmp_path):

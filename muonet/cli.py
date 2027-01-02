@@ -309,7 +309,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--checkpoint", help="learned model checkpoint (.pt)")
     r.add_argument("--png", help="write a comparison cross-section PNG here")
     r.add_argument("--export", help="write web voxel volumes with this path stem")
-    r.set_defaults(func=cmd_recon, seed=0)
+    r.set_defaults(func=cmd_recon)
 
     t = sub.add_parser("train", help="train the learned two-stage model")
     t.add_argument("--out", default="checkpoints/muonet.pt", help="checkpoint output path")
