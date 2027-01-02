@@ -7,9 +7,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "deploy": "next build && wrangler pages deploy out --project-name muonet",
-    "deploy:preview": "next build && wrangler pages deploy out --project-name muonet --branch preview"
+    "deploy": "next build && npx wrangler pages deploy out --project-name muonet",
+    "deploy:preview": "next build && npx wrangler pages deploy out --project-name muonet --branch preview"
   },
   "dependencies": {
     "next": "15.5.29",
