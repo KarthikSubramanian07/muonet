@@ -69,7 +69,8 @@ def sample_scatter(
         angle  = z2 * theta_0
         offset = z1 * x * theta_0 / sqrt(12) + z2 * x * theta_0 / 2
 
-    where ``x`` is the traversed thickness. Returns ``(angles, offsets)`` each
+    where ``x`` is the traversed thickness and the offset is measured at the exit
+    face, from the undeflected line. Returns ``(angles, offsets)`` each
     of shape ``(n, 2)`` for the two transverse axes.
     """
     n = theta0.shape[0]

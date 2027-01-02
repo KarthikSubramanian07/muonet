@@ -103,6 +103,9 @@ class Simulator:
         u, v = transport.transverse_basis(directions)
         out_dir = directions + angles[:, 0:1] * u + angles[:, 1:2] * v
         out_dir /= np.linalg.norm(out_dir, axis=1, keepdims=True)
+        # The PDG offset is the displacement at the exit face. Half the path times
+        # the angle is already covered by turning the track at the mid-path vertex.
+        offsets = offsets - 0.5 * dense_path[:, None] * angles
         out_point = vertex + offsets[:, 0:1] * u + offsets[:, 1:2] * v
 
         top_z = det.top_plane_z()

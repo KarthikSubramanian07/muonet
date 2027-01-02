@@ -4,87 +4,87 @@
     "scene": "tungsten_cube",
     "detector": "ideal",
     "dosage": 1024,
-    "psnr": 15.8182,
-    "ssim": 0.8448,
-    "iou": 0.1603,
-    "accuracy": 0.9685,
-    "runtime_s": 0.0078
+    "psnr": 18.7723,
+    "ssim": 0.9026,
+    "iou": 0.3939,
+    "accuracy": 0.9812,
+    "runtime_s": 0.001
   },
   {
     "method": "learned",
     "scene": "tungsten_cube",
     "detector": "ideal",
     "dosage": 1024,
-    "psnr": 14.86,
-    "ssim": 0.0304,
-    "iou": 0.3904,
-    "accuracy": 0.9614,
-    "runtime_s": 0.0687
+    "psnr": 17.22,
+    "ssim": 0.0489,
+    "iou": 0.6737,
+    "accuracy": 0.9867,
+    "runtime_s": 0.0178
   },
   {
     "method": "poca",
     "scene": "tungsten_cube",
     "detector": "research",
     "dosage": 1024,
-    "psnr": 15.6119,
-    "ssim": 0.4014,
-    "iou": 0.1714,
-    "accuracy": 0.9669,
-    "runtime_s": 0.0119
+    "psnr": 16.4928,
+    "ssim": 0.3983,
+    "iou": 0.256,
+    "accuracy": 0.9715,
+    "runtime_s": 0.001
   },
   {
     "method": "learned",
     "scene": "tungsten_cube",
     "detector": "research",
     "dosage": 1024,
-    "psnr": 15.4872,
-    "ssim": 0.033,
-    "iou": 0.5087,
-    "accuracy": 0.9741,
-    "runtime_s": 0.1045
+    "psnr": 16.922,
+    "ssim": 0.0448,
+    "iou": 0.5782,
+    "accuracy": 0.9819,
+    "runtime_s": 0.0197
   },
   {
     "method": "poca",
     "scene": "tungsten_cube",
     "detector": "realistic_sipm",
     "dosage": 1024,
-    "psnr": 15.0868,
-    "ssim": 0.2472,
-    "iou": 0.1303,
-    "accuracy": 0.964,
-    "runtime_s": 0.0079
+    "psnr": 15.015,
+    "ssim": 0.2502,
+    "iou": 0.1429,
+    "accuracy": 0.965,
+    "runtime_s": 0.0009
   },
   {
     "method": "learned",
     "scene": "tungsten_cube",
     "detector": "realistic_sipm",
     "dosage": 1024,
-    "psnr": 15.2661,
-    "ssim": 0.0325,
-    "iou": 0.5421,
-    "accuracy": 0.9751,
-    "runtime_s": 0.072
+    "psnr": 15.9388,
+    "ssim": 0.0375,
+    "iou": 0.5378,
+    "accuracy": 0.98,
+    "runtime_s": 0.0175
   },
   {
     "method": "poca",
     "scene": "tungsten_cube",
     "detector": "battery_limited",
     "dosage": 1024,
-    "psnr": 14.0453,
-    "ssim": 0.1968,
-    "iou": 0.033,
+    "psnr": 13.9778,
+    "ssim": 0.1927,
+    "iou": 0.0323,
     "accuracy": 0.9571,
-    "runtime_s": 0.0089
+    "runtime_s": 0.001
   },
   {
     "method": "learned",
     "scene": "tungsten_cube",
     "detector": "battery_limited",
     "dosage": 1024,
-    "psnr": 12.4895,
-    "ssim": 0.0131,
-    "iou": 0.0349,
-    "accuracy": 0.9494,
-    "runtime_s": 0.101
+    "psnr": 13.2888,
+    "ssim": 0.0234,
+    "iou": 0.4744,
+    "accuracy": 0.9759,
+    "runtime_s": 0.0197
   }
 ]

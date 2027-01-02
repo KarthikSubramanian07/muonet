@@ -87,18 +87,22 @@ on a fixed seed. Metrics are PSNR and SSIM against the ground-truth density, IoU
 
 | muons | method | PSNR (dB) | SSIM | IoU | high-Z acc |
 |------:|:-------|----------:|-----:|-----:|-----------:|
-| 256   | PoCA    | 14.87 | 0.511 | 0.084 | 0.965 |
-| 256   | Learned | 14.83 | 0.028 | **0.423** | 0.973 |
-| 1024  | PoCA    | 15.09 | 0.247 | 0.130 | 0.964 |
-| 1024  | Learned | 15.27 | 0.033 | **0.542** | 0.975 |
-| 4096  | PoCA    | 16.21 | 0.216 | 0.210 | 0.969 |
-| 4096  | Learned | 15.69 | 0.035 | **0.513** | 0.973 |
-| 8192  | PoCA    | 16.46 | 0.198 | 0.262 | 0.971 |
-| 8192  | Learned | 16.08 | 0.035 | **0.492** | 0.973 |
+| 256   | PoCA    | 14.40 | 0.508 | 0.050 | 0.962 |
+| 256   | Learned | 14.60 | 0.023 | **0.337** | 0.971 |
+| 1024  | PoCA    | 15.02 | 0.250 | 0.143 | 0.965 |
+| 1024  | Learned | 15.94 | 0.037 | **0.538** | 0.980 |
+| 4096  | PoCA    | 17.30 | 0.226 | 0.318 | 0.976 |
+| 4096  | Learned | 17.04 | 0.049 | **0.651** | 0.985 |
+| 8192  | PoCA    | 19.02 | 0.286 | 0.447 | 0.982 |
+| 8192  | Learned | 17.14 | 0.049 | **0.661** | 0.986 |
 
-**What this says, honestly.** The learned model beats PoCA on high-Z IoU at every dosage: 5.0 times higher at 256 muons (0.08 to 0.42) and 4.2 times at 1024 (0.13 to 0.54). The lead shrinks as muons pile up and PoCA catches up, to 2.4 times at 4096 and 1.9 times at 8192. That is the localization win that matters for finding dense material. PSNR is a wash. **And it loses on SSIM, badly.** That is real, and here is exactly why: the ground truth is nearly binary (tungsten near 1, air near 0), and on a mostly-empty volume SSIM largely rewards a background that is exactly zero. PoCA at low dose is mostly unsampled zeros, so its SSIM looks great for the wrong reason; the learned model outputs a smooth, slightly nonzero background, which SSIM punishes even though the object is far better localized. SSIM is simply the wrong headline metric for a near-binary high-Z target, and I would rather show that than bury it.
+**What this says, honestly.** On this cube the learned model beats PoCA on high-Z IoU at every dosage: 6.7 times higher at 256 muons (0.05 to 0.34) and 3.8 times at 1024 (0.14 to 0.54). The lead shrinks as muons pile up and PoCA catches up, to 2.0 times at 4096 and 1.5 times at 8192. That is the localization win that matters for finding dense material. PSNR depends on the dosage: the learned model is slightly ahead up to 1024 muons, PoCA is ahead from 4096, by 1.9 dB at 8192. **And it loses on SSIM, badly.** That is real, and here is exactly why: the ground truth is nearly binary (tungsten near 1, air near 0), and on a mostly-empty volume SSIM largely rewards a background that is exactly zero. PoCA at low dose is mostly unsampled zeros, so its SSIM looks great for the wrong reason; the learned model outputs a smooth, slightly nonzero background, which SSIM punishes even though the object is far better localized. SSIM is simply the wrong headline metric for a near-binary high-Z target, and I would rather show that than bury it.
 
-The full run, including the [realism ablation](benchmarks/results/summary.md) (where both methods collapse under the `battery_limited` detector, another honest result), lives in [`benchmarks/results/`](benchmarks/results/).
+**Where it loses on IoU too.** A small tungsten core hidden in an aluminum block (`concealed_core`) is harder, and with enough muons PoCA finds it better: 0.28 against 0.18 at 4096 muons, 0.21 against 0.18 at 8192.
+
+**How much is luck.** The learned numbers depend on the training seed. Across three seeds the IoU at 1024 muons ranges from 0.47 to 0.62, and at 8192 from 0.50 to 0.66. The table shows the default seed, which happens to be the best of the three at 4096 and 8192. All three seeds beat PoCA on this cube at every dosage. The [full spread](benchmarks/README.md#training-seeds) is in the benchmark notes.
+
+The full run, including the [realism ablation](benchmarks/results/summary.md) (where PoCA collapses under the `battery_limited` detector and the learned model ranges from 0.24 to 0.47 depending on the seed), lives in [`benchmarks/results/`](benchmarks/results/).
 
 ## Reproduce everything
 
