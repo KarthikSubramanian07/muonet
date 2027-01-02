@@ -23,7 +23,6 @@ from .recon import poca_reconstruct
 from .recon.mlem import mlem_reconstruct
 from .scenes import build_scene, default_detector, default_grid
 
-DEFAULT_DOSAGES = [128, 256, 512, 1024, 4096, 8192]
 DEFAULT_SCENES = ["tungsten_cube", "lead_sphere", "iron_vs_tungsten", "concealed_core"]
 REALISM_PRESETS = ["ideal", "research", "realistic_sipm", "battery_limited"]
 

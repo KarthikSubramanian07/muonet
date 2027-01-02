@@ -16,7 +16,6 @@ import numpy as np
 
 from . import __version__
 from .bench import (
-    DEFAULT_DOSAGES,
     DEFAULT_SCENES,
     REALISM_PRESETS,
     reconstruct_all,
@@ -181,7 +180,7 @@ def cmd_bench(args) -> int:
     do_mlem = args.with_mlem
 
     scenes = ["tungsten_cube"] if args.quick else DEFAULT_SCENES
-    dosages = [256, 1024, 8192] if args.quick else DEFAULT_DOSAGES
+    dosages = [256, 1024, 8192] if args.quick else DOSAGE_LEVELS
 
     print(f"dosage curve: scenes={scenes} dosages={dosages}")
     curve = run_dosage_curve(
