@@ -22,9 +22,9 @@ It also models what a **real detector** does to the data (finite resolution, mis
 ## What makes this trustworthy
 
 - **Every number reproduces from one command on a fixed seed.** No hand-tuned figures, no "trust me." Clone it and check.
-- **The benchmarks report where the learned model loses,** not just where it wins. Low-Z materials scatter weakly, and the honest crossover point is documented below.
+- **The benchmarks report where the learned model loses,** not just where it wins. It loses on SSIM, and the reason is explained below.
 - **No GPU, no cluster, no proprietary data, no paid compute anywhere in the required path.** It runs on a laptop or a free Colab CPU. Total hosting cost: $0.
-- **The learned architecture is not claimed as novel.** A trajectory MLP plus a 3D U-Net is prior work (see [acknowledgements](#prior-work-and-acknowledgements)). The contribution is the reproducible, detector-realistic, visualizable package around it.
+- **The learned architecture is not claimed as novel.** A 3D U-Net on a PoCA volume, with an optional trajectory MLP in front, is prior work (see [acknowledgements](#prior-work-and-acknowledgements)). The contribution is the reproducible, detector-realistic, visualizable package around it.
 
 ## Install
 
@@ -54,7 +54,7 @@ The reconstructed quantity is **scattering density (inverse radiation length)**,
 
 - **PoCA** (Point of Closest Approach): the classical geometric baseline and the primary thing to beat. Each muon scatters once, at the closest-approach point of its measured in and out tracks. Fast, transparent, and standard.
 - **MLEM**: a reference implementation of the maximum-likelihood EM over per-voxel scattering density (Schultz et al. 2007), included so the algorithm is available and honestly labeled. It is a straightforward implementation, not tuned: it stays behind PoCA at these dosages, and on the noisier detectors it barely finds the object. So it is opt-in (`muonet bench --with-mlem`) rather than a headline number.
-- **Learned two-stage model**: a small trajectory MLP that cleans up tracks, then a compact 3D U-Net that turns the sparse, noisy PoCA volume into a clean density grid. This is what makes the dosage slider resolve from a blob into an object.
+- **Learned model**: a compact 3D U-Net that turns the sparse, noisy PoCA volume into a clean density grid. A small trajectory MLP that refits the tracks can run in front of it, but it is off by default: the committed checkpoint and every learned number below use the U-Net alone. This is what makes the dosage slider resolve from a blob into an object.
 
 ### 3. Inspect
 
@@ -96,7 +96,7 @@ on a fixed seed. Metrics are PSNR and SSIM against the ground-truth density, IoU
 | 8192  | PoCA    | 16.46 | 0.198 | 0.262 | 0.971 |
 | 8192  | Learned | 16.08 | 0.035 | **0.492** | 0.973 |
 
-**What this says, honestly.** The learned model roughly triples to quadruples high-Z IoU at every dosage (0.13 to 0.54 at 1024 muons), which is the localization win that matters for finding dense material. PSNR is a wash. **And it loses on SSIM, badly.** That is real, and here is exactly why: the ground truth is nearly binary (tungsten near 1, air near 0), and on a mostly-empty volume SSIM largely rewards a background that is exactly zero. PoCA at low dose is mostly unsampled zeros, so its SSIM looks great for the wrong reason; the learned model outputs a smooth, slightly nonzero background, which SSIM punishes even though the object is far better localized. SSIM is simply the wrong headline metric for a near-binary high-Z target, and I would rather show that than bury it.
+**What this says, honestly.** The learned model beats PoCA on high-Z IoU at every dosage: 5.0 times higher at 256 muons (0.08 to 0.42) and 4.2 times at 1024 (0.13 to 0.54). The lead shrinks as muons pile up and PoCA catches up, to 2.4 times at 4096 and 1.9 times at 8192. That is the localization win that matters for finding dense material. PSNR is a wash. **And it loses on SSIM, badly.** That is real, and here is exactly why: the ground truth is nearly binary (tungsten near 1, air near 0), and on a mostly-empty volume SSIM largely rewards a background that is exactly zero. PoCA at low dose is mostly unsampled zeros, so its SSIM looks great for the wrong reason; the learned model outputs a smooth, slightly nonzero background, which SSIM punishes even though the object is far better localized. SSIM is simply the wrong headline metric for a near-binary high-Z target, and I would rather show that than bury it.
 
 The full run, including the [realism ablation](benchmarks/results/summary.md) (where both methods collapse under the `battery_limited` detector, another honest result), lives in [`benchmarks/results/`](benchmarks/results/).
 

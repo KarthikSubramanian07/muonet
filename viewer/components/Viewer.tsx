@@ -286,8 +286,8 @@ export default function Viewer() {
         analytic simulator, not renders of the ground truth. The reconstructed quantity is scattering
         density (inverse radiation length), which is what muon scattering physically measures. Every
         volume was precomputed offline and is served as a static file, so this page costs nothing to
-        run. The learned model is a trajectory MLP plus a compact 3D U-Net, an architecture from
-        prior work; the contribution here is the reproducible, detector-realistic package around it.
+        run. The learned model is a compact 3D U-Net that cleans up the PoCA volume, an
+        architecture from prior work; the contribution here is the reproducible, detector-realistic package around it.
       </div>
 
       <footer>

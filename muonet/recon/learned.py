@@ -1,4 +1,4 @@
-"""The learned two-stage reconstructor: trajectory MLP, then 3D U-Net.
+"""The learned reconstructor: an optional trajectory MLP, then a 3D U-Net.
 
 This architecture family is prior work, not a Muonet invention (see mu-Net,
 arXiv:2312.17265, and the trajectory-estimation and CNN-voxeliser literature).
@@ -9,6 +9,7 @@ around it. We say so plainly.
     tracks from raw hits. Least squares is already optimal for clean Gaussian
     noise, so the MLP earns its keep specifically when accidental outlier hits
     break that assumption, where it behaves like a learned robust estimator.
+    It is off by default, and the committed checkpoint does not use it.
   - Stage 2 (VoxelUNet3D): a compact 3D U-Net that maps the sparse, noisy PoCA
     volume to a clean density grid. This is what turns the dosage slider from
     a blob into an object.
