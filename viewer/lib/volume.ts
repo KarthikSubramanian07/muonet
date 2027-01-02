@@ -43,7 +43,7 @@ export interface Manifest {
 const cache = new Map<string, LoadedVolume>();
 
 export async function loadManifest(baseUrl: string): Promise<Manifest> {
-  const res = await fetch(`${baseUrl}/manifest.json`, { cache: "force-cache" });
+  const res = await fetch(`${baseUrl}/manifest.json`);
   if (!res.ok) throw new Error(`manifest fetch failed: ${res.status}`);
   return res.json();
 }
@@ -53,7 +53,7 @@ export async function loadVolume(baseUrl: string, stem: string): Promise<LoadedV
   const hit = cache.get(key);
   if (hit) return hit;
 
-  const header: VolumeHeader = await fetch(`${key}.json`, { cache: "force-cache" }).then((r) => {
+  const header: VolumeHeader = await fetch(`${key}.json`).then((r) => {
     if (!r.ok) throw new Error(`header fetch failed: ${r.status}`);
     return r.json();
   });
@@ -61,7 +61,7 @@ export async function loadVolume(baseUrl: string, stem: string): Promise<LoadedV
   if (!bin || bin !== header.bin || bin.includes("..")) {
     throw new Error(`invalid volume bin path: ${header.bin}`);
   }
-  const buffer = await fetch(`${baseUrl}/${bin}`, { cache: "force-cache" }).then((r) => {
+  const buffer = await fetch(`${baseUrl}/${bin}`).then((r) => {
     if (!r.ok) throw new Error(`volume fetch failed: ${r.status}`);
     return r.arrayBuffer();
   });
