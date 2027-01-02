@@ -19,6 +19,7 @@ import type { RenderMode } from "./VolumeCanvas";
 const VolumeCanvas = dynamic(() => import("./VolumeCanvas"), { ssr: false });
 
 const BASE = "/volumes";
+const OPACITY = 0.9;
 const METHOD_LABELS: Record<string, string> = {
   ground_truth: "Ground truth",
   poca: "PoCA (classical)",
@@ -50,10 +51,9 @@ export default function Viewer() {
   const [colormap, setColormap] = useState<ColormapName>("inferno");
   const [mode, setMode] = useState<RenderMode>("dvr");
   const [threshold, setThreshold] = useState(0.12);
-  const [opacity, setOpacity] = useState(0.9);
   const [autoRotate, setAutoRotate] = useState(true);
   const [sideBySide, setSideBySide] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
+  const [theme, setTheme] = useState<"light" | "dark" | null>(null);
 
   useEffect(() => {
     const stored = (localStorage.getItem("muonet-theme") as "light" | "dark") || null;
@@ -63,6 +63,7 @@ export default function Viewer() {
   }, []);
 
   useEffect(() => {
+    if (!theme) return; // not read from storage yet
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("muonet-theme", theme);
   }, [theme]);
@@ -101,7 +102,7 @@ export default function Viewer() {
   const pocaTex = useTexture(pocaCurrent?.stem ?? null);
   const learnedTex = useTexture(learnedCurrent?.stem ?? null);
 
-  const canvasProps = { colormap, threshold, opacity, mode, autoRotate };
+  const canvasProps = { colormap, threshold, opacity: OPACITY, mode, autoRotate };
 
   const hasLearned = methods.includes("learned");
 
@@ -125,7 +126,7 @@ export default function Viewer() {
             aria-label="Toggle theme"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
           >
-            {theme === "dark" ? "☀" : "☾"}
+            {theme === "light" ? "☾" : "☀"}
           </button>
         </nav>
       </div>
