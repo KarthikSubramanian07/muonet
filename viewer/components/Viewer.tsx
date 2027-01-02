@@ -76,7 +76,8 @@ export default function Viewer() {
   const scene = manifest?.scenes[sceneIdx] ?? null;
   const dosage = manifest?.dosages[dosageIdx] ?? 0;
   const methods = manifest?.methods ?? ["poca"];
-  const effectiveMethod = methods.includes(method) ? method : methods[0];
+  const effectiveMethod =
+    method === "ground_truth" || methods.includes(method) ? method : methods[0];
 
   // Preload every dosage for the current scene/method so the slider is instant.
   useEffect(() => {
