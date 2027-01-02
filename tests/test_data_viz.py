@@ -66,6 +66,18 @@ def test_export_volume_x_fastest_layout(tmp_path):
     assert data[0] == 0
 
 
+def test_export_volume_keeps_dots_in_name(tmp_path):
+    for name in ("run_v1.2_poca", "run_v1.2_mlem"):
+        header = export_volume(np.ones((4, 4, 4)), str(tmp_path / name))
+        assert header["bin"] == f"{name}.bin"
+    assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "run_v1.2_mlem.bin",
+        "run_v1.2_mlem.json",
+        "run_v1.2_poca.bin",
+        "run_v1.2_poca.json",
+    ]
+
+
 def test_save_cross_sections(tmp_path):
     vol = np.zeros((16, 16, 16))
     vol[6:10, 6:10, 6:10] = 1.0

@@ -30,8 +30,8 @@ def export_volume(volume: np.ndarray, path: str, normalize: bool = True) -> dict
 
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    bin_path = out.with_suffix(".bin")
-    json_path = out.with_suffix(".json")
+    bin_path = out.with_name(out.name + ".bin")
+    json_path = out.with_name(out.name + ".json")
     bin_path.write_bytes(data.tobytes())
 
     header = {
