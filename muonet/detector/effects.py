@@ -38,6 +38,7 @@ class Measurement:
       - ``top_hits``, ``bottom_hits``: (N, P, 2) measured (x, y), NaN if the
         plane did not fire.
       - ``top_mask``, ``bottom_mask``: (N, P) which planes fired.
+      - ``top_plane_z``, ``bottom_plane_z``: (P,) heights of the measuring planes.
       - ``in_point``, ``in_dir``, ``out_point``, ``out_dir``: (N, 3) refit tracks.
       - ``scatter_angle``: (N,) measured space angle between in and out tracks.
       - ``momentum_gev``: (N,) momentum available to reconstruction.
@@ -48,6 +49,8 @@ class Measurement:
     bottom_hits: np.ndarray
     top_mask: np.ndarray
     bottom_mask: np.ndarray
+    top_plane_z: np.ndarray
+    bottom_plane_z: np.ndarray
     in_point: np.ndarray
     in_dir: np.ndarray
     out_point: np.ndarray
@@ -69,6 +72,8 @@ class Measurement:
             bottom_hits=np.concatenate([p.bottom_hits for p in parts]),
             top_mask=np.concatenate([p.top_mask for p in parts]),
             bottom_mask=np.concatenate([p.bottom_mask for p in parts]),
+            top_plane_z=first.top_plane_z,
+            bottom_plane_z=first.bottom_plane_z,
             in_point=np.concatenate([p.in_point for p in parts]),
             in_dir=np.concatenate([p.in_dir for p in parts]),
             out_point=np.concatenate([p.out_point for p in parts]),
@@ -86,6 +91,8 @@ class Measurement:
             bottom_hits=self.bottom_hits[:n],
             top_mask=self.top_mask[:n],
             bottom_mask=self.bottom_mask[:n],
+            top_plane_z=self.top_plane_z,
+            bottom_plane_z=self.bottom_plane_z,
             in_point=self.in_point[:n],
             in_dir=self.in_dir[:n],
             out_point=self.out_point[:n],
@@ -104,6 +111,8 @@ class Measurement:
             bottom_hits=self.bottom_hits[keep],
             top_mask=self.top_mask[keep],
             bottom_mask=self.bottom_mask[keep],
+            top_plane_z=self.top_plane_z,
+            bottom_plane_z=self.bottom_plane_z,
             in_point=self.in_point[keep],
             in_dir=self.in_dir[keep],
             out_point=self.out_point[keep],
@@ -204,6 +213,8 @@ def apply_detector(
         bottom_hits=bottom_hits,
         top_mask=top_fired,
         bottom_mask=bottom_fired,
+        top_plane_z=truth.top_plane_z,
+        bottom_plane_z=truth.bottom_plane_z,
         in_point=in_point,
         in_dir=in_dir,
         out_point=out_point,

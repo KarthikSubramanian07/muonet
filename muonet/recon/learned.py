@@ -131,6 +131,8 @@ def refine_tracks(model: TrajectoryMLP, measurement: Measurement) -> Measurement
         bottom_hits=measurement.bottom_hits,
         top_mask=measurement.top_mask,
         bottom_mask=measurement.bottom_mask,
+        top_plane_z=measurement.top_plane_z,
+        bottom_plane_z=measurement.bottom_plane_z,
         in_point=in_point,
         in_dir=in_dir,
         out_point=out_point,

@@ -53,7 +53,7 @@ The reconstructed quantity is **scattering density (inverse radiation length)**,
 ### 2. Reconstruct
 
 - **PoCA** (Point of Closest Approach): the classical geometric baseline and the primary thing to beat. Each muon scatters once, at the closest-approach point of its measured in and out tracks. Fast, transparent, and standard.
-- **MLEM**: a reference implementation of the maximum-likelihood EM over per-voxel scattering density (Schultz et al. 2007), included so the algorithm is available and honestly labeled. It is a straightforward implementation, not tuned to beat PoCA in this low-dosage regime, so it is opt-in (`muonet bench --with-mlem`) rather than a headline number.
+- **MLEM**: a reference implementation of the maximum-likelihood EM over per-voxel scattering density (Schultz et al. 2007), included so the algorithm is available and honestly labeled. It is a straightforward implementation, not tuned: it stays behind PoCA at these dosages, and on the noisier detectors it barely finds the object. So it is opt-in (`muonet bench --with-mlem`) rather than a headline number.
 - **Learned two-stage model**: a small trajectory MLP that cleans up tracks, then a compact 3D U-Net that turns the sparse, noisy PoCA volume into a clean density grid. This is what makes the dosage slider resolve from a blob into an object.
 
 ### 3. Inspect
