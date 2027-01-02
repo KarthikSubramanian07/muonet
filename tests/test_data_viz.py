@@ -3,12 +3,15 @@
 import json
 
 import numpy as np
+from matplotlib.axes import Axes
 
+from muonet.cli import main
 from muonet.data import collect_measurement, make_pair, poca_input
 from muonet.detector import get_detector_config
 from muonet.geometry import DetectorGeometry, Primitive, Scene, VoxelGrid
+from muonet.scenes import build_scene
 from muonet.seeding import make_rng
-from muonet.viz import export_volume, save_cross_sections
+from muonet.viz import export_volume, save_comparison, save_cross_sections
 
 
 def _small_scene():
@@ -76,6 +79,23 @@ def test_export_volume_keeps_dots_in_name(tmp_path):
         "run_v1.2_poca.bin",
         "run_v1.2_poca.json",
     ]
+
+
+def test_ground_truth_export_keeps_true_density(tmp_path):
+    """Lead is 0.62 on the density scale. It must not be stretched to tungsten's 1.0."""
+    args = ["export", "--scenes", "lead_sphere", "--dosages", "128", "--out", str(tmp_path)]
+    assert main(args) == 0
+    data = np.frombuffer((tmp_path / "lead_sphere_gt.bin").read_bytes(), dtype=np.uint8)
+    truth = build_scene("lead_sphere").normalized_density().max()
+    assert data.max() == round(truth * 255)
+
+
+def test_save_comparison_draws_raw_volumes_unscaled(tmp_path, monkeypatch):
+    drawn = []
+    monkeypatch.setattr(Axes, "imshow", lambda self, plane, **kwargs: drawn.append(plane.max()))
+    volumes = {"truth": np.full((8, 8, 8), 0.5), "recon": np.full((8, 8, 8), 0.5)}
+    save_comparison(volumes, str(tmp_path / "c.png"), raw=("truth",))
+    assert drawn == [0.5, 1.0]
 
 
 def test_save_cross_sections(tmp_path):

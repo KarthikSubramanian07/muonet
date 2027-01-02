@@ -142,7 +142,9 @@ def cmd_recon(args) -> int:
         from .viz import save_comparison
 
         panels = {"ground truth": gt, **volumes}
-        save_comparison(panels, args.png, title=f"{scene_label} @ {cfg.dosage} muons")
+        save_comparison(
+            panels, args.png, title=f"{scene_label} @ {cfg.dosage} muons", raw=("ground truth",)
+        )
         print(f"wrote {args.png}")
     if args.export:
         from .viz import export_volume
@@ -266,7 +268,9 @@ def cmd_export(args) -> int:
             "ground_truth": f"{scene_name}_gt",
             "volumes": {},
         }
-        export_volume(scene.normalized_density(), str(out / f"{scene_name}_gt"))
+        export_volume(
+            scene.normalized_density(), str(out / f"{scene_name}_gt"), normalize=False
+        )
         for dosage in dosages:
             rng = np.random.default_rng(args.seed)
             meas = collect_measurement(scene, detector, config, dosage, rng)
