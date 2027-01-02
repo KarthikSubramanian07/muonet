@@ -85,7 +85,7 @@ def run_dosage_curve(
 ) -> list[MethodResult]:
     """Sweep muon count for each scene and method."""
     grid = grid or default_grid()
-    detector = detector or default_detector()
+    detector = detector or default_detector(grid)
     config = get_detector_config(detector_name)
     results: list[MethodResult] = []
     for scene_name in scenes:
@@ -120,7 +120,7 @@ def run_realism_ablation(
 ) -> list[MethodResult]:
     """Hold scene and dosage fixed; degrade the detector preset by preset."""
     grid = grid or default_grid()
-    detector = detector or default_detector()
+    detector = detector or default_detector(grid)
     scene = build_scene(scene_name, grid)
     results: list[MethodResult] = []
     for preset in presets:

@@ -5,6 +5,7 @@ exercises for the learned path).
 """
 
 import numpy as np
+import pytest
 import torch
 
 from muonet.detector import apply_detector, get_detector_config
@@ -90,6 +91,16 @@ def test_reconstruct_returns_valid_volume():
     assert vol.shape == grid.shape
     assert np.all(np.isfinite(vol))
     assert vol.min() >= 0.0 and vol.max() <= 1.0
+
+
+def test_reconstruct_rejects_grid_it_cannot_halve_twice():
+    grid = VoxelGrid(shape=(16, 16, 18), size_cm=(32, 32, 32))
+    scene = Scene.from_primitives(grid, "air", [])
+    rng = make_rng(0)
+    truth = simulate(scene, DetectorGeometry(object_half_z_cm=16.0), 50, rng)
+    meas = apply_detector(truth, get_detector_config("ideal"), rng)
+    with pytest.raises(ValueError, match="divisible by 4"):
+        LearnedReconstructor(unet=VoxelUNet3D(base=8)).reconstruct(meas, grid)
 
 
 def test_refine_tracks_preserves_count():

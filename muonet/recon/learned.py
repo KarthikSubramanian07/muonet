@@ -202,6 +202,11 @@ class LearnedReconstructor:
     device: torch.device | None = None
 
     def reconstruct(self, measurement: Measurement, grid: VoxelGrid) -> np.ndarray:
+        if any(side % 4 for side in grid.shape):
+            # The U-Net halves the volume twice and joins the halves back up.
+            raise ValueError(
+                f"the learned model needs grid sides divisible by 4, got {tuple(grid.shape)}"
+            )
         device = self.device or next(self.unet.parameters()).device
         if self.trajectory is not None:
             measurement = refine_tracks(self.trajectory, measurement)

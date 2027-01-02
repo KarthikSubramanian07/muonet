@@ -107,7 +107,7 @@ def build_training_set(
     randomly chosen dosage so the model generalizes across exposure.
     """
     grid = grid or default_grid()
-    detector = detector or default_detector()
+    detector = detector or default_detector(grid)
     config = get_detector_config(detector_name)
     dosages = dosages or DOSAGE_LEVELS
 

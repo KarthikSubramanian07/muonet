@@ -93,21 +93,22 @@ def cmd_info(args) -> int:
 
 
 def cmd_recon(args) -> int:
-    cfg = _run_config_from_args(args)
-    grid = cfg.grid()
     try:
+        cfg = _run_config_from_args(args)
+        grid = cfg.grid()
         scene = cfg.build_scene()
-    except KeyError as exc:
+    except (OSError, ValueError, KeyError) as exc:
         return _cli_error(str(exc))
-    detector = default_detector()
+    detector = default_detector(grid)
     try:
         config = get_detector_config(cfg.detector)
     except KeyError as exc:
         return _cli_error(str(exc))
     rng = np.random.default_rng(cfg.seed)
 
+    scene_label = cfg.scene if isinstance(cfg.scene, str) else "custom"
     print(
-        f"scene={cfg.scene if isinstance(cfg.scene, str) else 'custom'} "
+        f"scene={scene_label} "
         f"detector={cfg.detector} dosage={cfg.dosage} seed={cfg.seed}"
     )
     meas = collect_measurement(scene, detector, config, cfg.dosage, rng)
@@ -127,7 +128,10 @@ def cmd_recon(args) -> int:
             if learned is None:
                 print("error: --method learned requires --checkpoint", file=sys.stderr)
                 return 2
-            vol = learned.reconstruct(meas, grid)
+            try:
+                vol = learned.reconstruct(meas, grid)
+            except ValueError as exc:
+                return _cli_error(str(exc))
         else:
             print(f"error: unknown method {method!r}", file=sys.stderr)
             return 2
@@ -138,7 +142,7 @@ def cmd_recon(args) -> int:
         from .viz import save_comparison
 
         panels = {"ground truth": gt, **volumes}
-        save_comparison(panels, args.png, title=f"{cfg.scene} @ {cfg.dosage} muons")
+        save_comparison(panels, args.png, title=f"{scene_label} @ {cfg.dosage} muons")
         print(f"wrote {args.png}")
     if args.export:
         from .viz import export_volume
