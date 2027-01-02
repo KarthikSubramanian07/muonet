@@ -1,5 +1,8 @@
 """CLI smoke tests for the fast, no-training subcommands."""
 
+import json
+from pathlib import Path
+
 import pytest
 
 from muonet import cli, viz
@@ -95,6 +98,17 @@ def test_recon_png_title_for_inline_scene(tmp_path, monkeypatch):
     assert titles == ["custom @ 128 muons"]
 
 
+def test_export_defaults_to_the_published_scenes(tmp_path):
+    """The README command must rebuild the viewer's scene list, not shrink it."""
+    assert main(["export", "--dosages", "128", "--out", str(tmp_path)]) == 0
+    published = Path(__file__).parent.parent / "viewer/public/volumes/manifest.json"
+    names = [
+        [scene["name"] for scene in json.loads(path.read_text())["scenes"]]
+        for path in (tmp_path / "manifest.json", published)
+    ]
+    assert names[0] == names[1]
+
+
 def test_export_poca_only(tmp_path):
     code = main(
         [
@@ -111,8 +125,6 @@ def test_export_poca_only(tmp_path):
     assert code == 0
     manifest = tmp_path / "manifest.json"
     assert manifest.exists()
-    import json
-
     data = json.loads(manifest.read_text())
     assert data["methods"] == ["poca"]
     assert len(data["scenes"]) == 1

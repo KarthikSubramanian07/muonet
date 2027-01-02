@@ -242,7 +242,7 @@ def cmd_export(args) -> int:
     learned = _load_learned(args.checkpoint, args.device)
     grid = default_grid()
     detector = default_detector()
-    scenes = args.scenes or ["tungsten_cube", "lead_sphere"]
+    scenes = args.scenes or ["tungsten_cube", "lead_sphere", "iron_vs_tungsten"]
     dosages = args.dosages or DOSAGE_LEVELS
     try:
         config = get_detector_config(args.detector)
