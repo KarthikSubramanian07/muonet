@@ -40,7 +40,7 @@ export interface Manifest {
   detector: string;
 }
 
-const cache = new Map<string, LoadedVolume>();
+const cache = new Map<string, Promise<LoadedVolume>>();
 
 export async function loadManifest(baseUrl: string): Promise<Manifest> {
   const res = await fetch(`${baseUrl}/manifest.json`);
@@ -48,11 +48,20 @@ export async function loadManifest(baseUrl: string): Promise<Manifest> {
   return res.json();
 }
 
-export async function loadVolume(baseUrl: string, stem: string): Promise<LoadedVolume> {
+export function loadVolume(baseUrl: string, stem: string): Promise<LoadedVolume> {
   const key = `${baseUrl}/${stem}`;
-  const hit = cache.get(key);
-  if (hit) return hit;
+  let volume = cache.get(key);
+  if (!volume) {
+    volume = fetchVolume(baseUrl, stem);
+    cache.set(key, volume);
+    // Forget failures so the next request tries again.
+    volume.catch(() => cache.delete(key));
+  }
+  return volume;
+}
 
+async function fetchVolume(baseUrl: string, stem: string): Promise<LoadedVolume> {
+  const key = `${baseUrl}/${stem}`;
   const header: VolumeHeader = await fetch(`${key}.json`).then((r) => {
     if (!r.ok) throw new Error(`header fetch failed: ${r.status}`);
     return r.json();
@@ -76,9 +85,7 @@ export async function loadVolume(baseUrl: string, stem: string): Promise<LoadedV
   texture.unpackAlignment = 1;
   texture.needsUpdate = true;
 
-  const loaded = { texture, header };
-  cache.set(key, loaded);
-  return loaded;
+  return { texture, header };
 }
 
 export function preloadVolumes(baseUrl: string, stems: string[]): void {
